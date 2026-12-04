@@ -20,7 +20,7 @@ export const CardComponent: React.FC<CardProps> = ({
 
   const sizeClasses = {
     sm: 'w-14 h-20 text-xs rounded-lg',
-    md: 'w-20 h-28 sm:w-24 sm:h-34 text-sm sm:text-base rounded-xl',
+    md: 'w-20 h-28 sm:w-24 sm:h-32 text-sm sm:text-base rounded-xl',
     lg: 'w-24 h-36 sm:w-28 sm:h-40 text-base sm:text-lg rounded-2xl',
   }[size];
 

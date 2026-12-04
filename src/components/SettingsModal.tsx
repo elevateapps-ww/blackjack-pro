@@ -40,9 +40,9 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
   if (!isOpen) return null;
 
   const modeOptions: Array<{ id: TrainingMode; title: string; desc: string }> = [
-    { id: 'all', title: 'Todas as Mãos', desc: 'Mãos rígidas e suaves misturadas com didática de alta performance.' },
-    { id: 'hard', title: 'Apenas Mãos Rígidas (Hard)', desc: 'Totais de 8 a 17 sem Ás suave (decisões críticas de 12 a 16).' },
-    { id: 'soft', title: 'Apenas Mãos Suaves (Soft)', desc: 'Mãos com Ás (A,2 a A,9) e janelas de dobrar.' },
+    { id: 'hard', title: 'Só Hard Hands', desc: 'Apenas mãos rígidas (sem Ás valendo 11).' },
+    { id: 'soft', title: 'Só Soft Hands', desc: 'Apenas mãos suaves com Ás (A,2 a A,9).' },
+    { id: 'all', title: 'Hard + Soft (Juntos)', desc: 'Os dois tipos misturados em equilíbrio didático.' },
     { id: 'review', title: `Fila de Erros (${reviewCount} pendentes)`, desc: 'Pratique apenas mãos que você errou anteriormente.' },
   ];
 
@@ -242,6 +242,23 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
                 }`}
               >
                 {settings.soundEnabled ? 'Ligado' : 'Mutado'}
+              </button>
+            </div>
+
+            <div className="flex items-center justify-between pt-2">
+              <div>
+                <span className="font-medium text-slate-800">Avançar ao Acertar</span>
+                <p className="text-xs text-slate-500">Passa direto para a próxima mão após acertar</p>
+              </div>
+              <button
+                onClick={() => onUpdateSettings({ ...settings, autoAdvanceOnCorrect: !settings.autoAdvanceOnCorrect })}
+                className={`px-3 py-1.5 rounded-xl text-xs font-bold border ${
+                  settings.autoAdvanceOnCorrect
+                    ? 'bg-slate-900 text-white border-slate-900'
+                    : 'bg-white border-slate-200 text-slate-700 hover:bg-slate-50'
+                }`}
+              >
+                {settings.autoAdvanceOnCorrect ? 'Automático' : 'Manual'}
               </button>
             </div>
           </div>

@@ -3,25 +3,26 @@
 import React from 'react';
 import { UserStats, TableRules } from '@/lib/blackjack/types';
 import { AppSettings } from '@/lib/storage';
-import { Flame, Table as TableIcon, Settings, Volume2, VolumeX, RotateCcw } from 'lucide-react';
+import { Flame, Table as TableIcon, Settings, Volume2, VolumeX, BarChart3 } from 'lucide-react';
 
 interface HeaderHUDProps {
   stats: UserStats;
   settings: AppSettings;
   rules: TableRules;
+  onOpenStats: () => void;
   onOpenChart: () => void;
   onOpenSettings: () => void;
   onToggleSound: () => void;
-  onOpenReviewQueue: () => void;
 }
 
 export const HeaderHUD: React.FC<HeaderHUDProps> = ({
   stats,
   settings,
+  rules,
+  onOpenStats,
   onOpenChart,
   onOpenSettings,
   onToggleSound,
-  onOpenReviewQueue,
 }) => {
   const currentHandNumber = stats.totalDecisions + 1;
   const target = stats.targetGoal;
@@ -35,38 +36,39 @@ export const HeaderHUD: React.FC<HeaderHUDProps> = ({
     <header className="w-full bg-white border-b border-slate-200 sticky top-0 z-40 px-4 sm:px-6 py-3">
       <div className="max-w-4xl mx-auto flex flex-col gap-2.5">
         
-        {/* Top Row: Title, Counter & Action Buttons */}
+        {/* Top Row: Title & Action Buttons */}
         <div className="flex items-center justify-between gap-3">
           
           <div className="flex items-center gap-2">
             <span className="font-bold text-slate-900 text-base tracking-tight">
               Blackjack <span className="text-slate-500 font-normal">Pro</span>
             </span>
+            <span className="hidden sm:inline-block text-[11px] font-mono font-semibold text-slate-500 bg-slate-100 px-2 py-0.5 rounded-md border border-slate-200">
+              {rules.dealerRule}
+            </span>
           </div>
 
           {/* Right Action Icons */}
-          <div className="flex items-center gap-2">
+          <div className="flex items-center gap-1.5 sm:gap-2">
             
-            {/* Review Queue Badge Button if items in queue */}
-            {stats.reviewQueue.length > 0 && (
-              <button
-                onClick={onOpenReviewQueue}
-                title="Erros para reforçar"
-                className="flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-rose-50 border border-rose-200 text-rose-700 text-xs font-semibold hover:bg-rose-100 transition-colors"
-              >
-                <RotateCcw className="w-3.5 h-3.5" />
-                <span>Erros: {stats.reviewQueue.length}</span>
-              </button>
-            )}
-
             {/* Strategy Chart Button */}
             <button
               onClick={onOpenChart}
-              title="Tabela de Estratégia [C]"
+              title="Tabela de Estratégia & Regras [C]"
               className="flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-slate-50 border border-slate-200 hover:bg-slate-100 text-slate-700 text-xs font-semibold transition-colors"
             >
               <TableIcon className="w-3.5 h-3.5 text-slate-500" />
               <span>Tabela [C]</span>
+            </button>
+
+            {/* Stats Button */}
+            <button
+              onClick={onOpenStats}
+              title="Ver Estatísticas (Hard vs Soft)"
+              className="flex items-center gap-1.5 px-2.5 sm:px-3 py-1.5 rounded-xl bg-slate-50 border border-slate-200 hover:bg-slate-100 text-slate-700 text-xs font-semibold transition-colors"
+            >
+              <BarChart3 className="w-3.5 h-3.5 text-slate-500" />
+              <span className="hidden sm:inline">Stats</span>
             </button>
 
             {/* Sound Toggle */}
@@ -103,7 +105,7 @@ export const HeaderHUD: React.FC<HeaderHUDProps> = ({
             </div>
 
             {/* Streak & Accuracy */}
-            <div className="flex items-center gap-3">
+            <div className="flex items-center gap-2.5 sm:gap-3">
               {stats.currentStreak > 0 && (
                 <div className="flex items-center gap-1 text-amber-600 font-bold bg-amber-50 px-2 py-0.5 rounded-full border border-amber-200/60">
                   <Flame className="w-3.5 h-3.5 fill-amber-500 text-amber-500" />

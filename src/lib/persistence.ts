@@ -242,6 +242,22 @@ export function exportProgressBackup(stats: UserStats, rules: TableRules, settin
 }
 
 /**
+ * Limpa todas as chaves e o IndexedDB ao resetar estatísticas
+ */
+export function clearAllPersistedStats(): void {
+  if (typeof window === 'undefined') return;
+  try {
+    localStorage.removeItem(PRIMARY_STATS_KEY);
+    for (const key of LEGACY_STATS_KEYS) {
+      localStorage.removeItem(key);
+    }
+  } catch (e) {
+    console.error('Failed to clear localStorage:', e);
+  }
+  saveToIndexedDB('stats', DEFAULT_STATS);
+}
+
+/**
  * Importa um arquivo de backup JSON
  */
 export function importProgressBackup(jsonString: string): { stats?: UserStats; rules?: TableRules; settings?: AppSettings } | null {

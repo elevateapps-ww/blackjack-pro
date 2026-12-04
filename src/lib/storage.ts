@@ -6,6 +6,7 @@ import {
   saveRobustRules,
   loadRobustSettings,
   saveRobustSettings,
+  clearAllPersistedStats,
 } from './persistence';
 
 export const DEFAULT_RULES: TableRules = {
@@ -67,8 +68,13 @@ export function saveAppSettings(settings: AppSettings): void {
 }
 
 export function resetAllStats(): UserStats {
+  clearAllPersistedStats();
   const resetStats: UserStats = {
     ...DEFAULT_STATS,
+    categoryStats: {
+      hard: { total: 0, correct: 0 },
+      soft: { total: 0, correct: 0 },
+    },
     mistakeHistory: [],
     recentHistory: [],
     reviewQueue: [],

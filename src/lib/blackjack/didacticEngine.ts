@@ -1,6 +1,5 @@
-import { CardRank, TableRules, Action, HandSituation } from './types';
-import { getBasicStrategyAction, rankToValue, DEALER_BUST_ODDS } from './strategyMatrix';
-import { createCard } from './handGenerator';
+import { CardRank, TableRules, Action } from './types';
+import { getBasicStrategyAction, rankToValue } from './strategyMatrix';
 
 export const ALL_DEALER_RANKS: CardRank[] = ['2', '3', '4', '5', '6', '7', '8', '9', '10', 'A'];
 
@@ -17,93 +16,94 @@ export interface ScenarioBlueprint {
   dealerRank: CardRank;
   archetype: 'boundary_trap' | 'soft_double' | 'hard_double' | 'stiff_stand' | 'pure_hit' | 'pure_stand';
   mnemonic: string;
-  difficultyWeight: number; // 1 (fácil), 2 (médio), 3 (crítico - onde os amadores erram)
+  difficultyWeight: number; // 1 (fácil), 2 (médio), 3 (crítico)
 }
 
 /**
- * Retorna o mnemônico / gatilho mental perfeito para cada situação
+ * Retorna o mnemônico / gatilho mental claro e direto para cada situação
  */
 export function getDidacticMnemonic(total: number, isSoft: boolean, dealerRank: CardRank, optimalAction: Action): string {
-  const dVal = rankToValue(dealerRank);
-
   if (isSoft) {
     if (total === 18) {
       if (optimalAction === 'D') {
-        return 'Gatilho do 18 Suave: Dobra contra dealer fraco (3 a 6) para extrair o dobro do valor enquanto você não pode estourar.';
+        return '18 Suave (A,7): Dobra contra dealer fraco (3 a 6) porque você não pode estourar na próxima carta.';
       }
       if (optimalAction === 'S') {
-        return 'Gatilho do 18 Suave: Para contra 2, 7 e 8. O 18 já é forte e tem vantagem sólida.';
+        return '18 Suave (A,7): Para contra 2 (em S17), 7 e 8. Seu 18 já é favorito.';
       }
-      return 'Armadilha Universal do 18: NUNCA pare no 18 contra 9, 10 ou Ás! O dealer fará 19-21. Você tem carta grátis sem risco de quebrar: BATA!';
+      return '18 Suave (A,7): NUNCA pare contra 9, 10 ou Ás! O dealer faz 19-21 com frequência e você tem Ás para tentar melhorar sem estourar.';
     }
     if (total === 17) {
       if (optimalAction === 'D') {
-        return '17 Suave Dobra: O 17 é uma mão fraca que nunca vence se você parar. Dobre na fraqueza do dealer (3 a 6).';
+        return '17 Suave (A,6): Dobra contra 3 a 6 para aproveitar o risco alto de estouro do dealer.';
       }
-      return '17 Suave NUNCA Para: O dealer nunca para abaixo de 17. Como tem Ás, você não estoura. BATA sem hesitar!';
+      return '17 Suave (A,6): NUNCA para! O dealer não para abaixo de 17, e com Ás você não estoura pedindo carta.';
     }
     if (total === 15 || total === 16) {
       if (optimalAction === 'D') {
-        return `Soft ${total} dobra exclusivamente contra a zona vermelha do dealer (4, 5 e 6).`;
+        return `Soft ${total} (A,${total - 11}): Dobra contra 4, 5 e 6 (zona de maior estouro do dealer).`;
       }
-      return `Soft ${total} pede carta contra qualquer outra situação para tentar formar um jogo competitivo.`;
+      return `Soft ${total} (A,${total - 11}): Pede carta contra qualquer outra carta do dealer.`;
     }
     if (total === 13 || total === 14) {
       if (optimalAction === 'D') {
-        return 'Soft 13 e 14 dobram APENAS contra 5 e 6 (as cartas com pior taxa de sobrevivência do dealer).';
+        return `Soft ${total} (A,${total - 11}): Dobra apenas contra 5 e 6 do dealer.`;
       }
-      return 'Soft 13 e 14 pedem carta em todo o restante.';
+      return `Soft ${total} (A,${total - 11}): Pede carta contra todo o resto.`;
     }
     if (total >= 19) {
-      return `${total} Suave já é uma mão quase imbatível. Pare sempre.`;
+      if (optimalAction === 'D') {
+        return '19 Suave (A,8) em H17: Dobra contra 6 pela fragilidade extrema do dealer.';
+      }
+      return `${total} Suave (A,${total - 11}): Mão pronta muito forte. Pare sempre.`;
     }
   }
 
   // Hard Hands
   if (total === 12) {
     if (optimalAction === 'S') {
-      return 'A Regra do 12: Contra 4, 5 e 6 o dealer quebra em mais de 40% das vezes. Fique quieto e deixe ele quebrar!';
+      return 'Regra do 12: Contra 4, 5 e 6 o dealer estoura mais de 40% das vezes. Pare e deixe ele estourar.';
     }
-    return 'A Navalha do 12: Contra 2 e 3 o dealer estoura pouco (apenas 35-37%). Como você só estoura com carta 10, a matemática manda BATER!';
+    return 'Regra do 12: Contra 2 e 3 (ou 7+) o dealer estoura menos do que você imagina. Peça carta!';
   }
 
   if (total >= 13 && total <= 16) {
     if (optimalAction === 'S') {
-      return `Mão Quebrada (${total}): O dealer mostra ${dealerRank} (zona de estouro). Não arrisque estourar quando a casa está condenada! Pare.`;
+      return `Hard ${total} vs ${dealerRank}: Dealer está na zona de estouro (2 a 6). Pare e não arrisque estourar.`;
     }
-    return `Mão Quebrada (${total}): Contra cartas altas (${dealerRank}), o dealer não estoura. Ficar parado perde 75%+ das vezes. Peça carta!`;
+    return `Hard ${total} vs ${dealerRank}: Dealer forte (7 a Ás). Ficar parado perde quase sempre — peça carta!`;
   }
 
   if (total === 11) {
     if (optimalAction === 'D') {
-      return 'O Rei do Blackjack: 11 dobra em praticamente tudo! Quase 31% de chance de 21 imediato. Dobre a aposta!';
+      return 'Hard 11: Dobra contra 2 a 10! Você tem ~31% de chance de fazer 21 com uma carta.';
     }
-    return '11 contra Ás (Mesa S17): O Ás do dealer é tão dominante que a estratégia básica manda pedir sem dobrar.';
+    return 'Hard 11 vs Ás (S17): Contra Ás em mesa S17, apenas peça carta.';
   }
 
   if (total === 10) {
     if (optimalAction === 'D') {
-      return '10 Rígido Dobra: Dobre contra qualquer carta de 2 a 9 com alta probabilidade de fechar 20.';
+      return 'Hard 10: Dobra contra 2 a 9 para aproveitar alta chance de fechar 20.';
     }
-    return '10 vs 10 ou Ás: Contra cartas máximas do dealer, dobrar aumenta o risco sem vantagem matemática. Peça carta!';
+    return 'Hard 10 vs 10 ou Ás: Contra cartas altas, apenas peça carta sem dobrar o risco.';
   }
 
   if (total === 9) {
     if (optimalAction === 'D') {
-      return '9 Rígido Dobra: Dobra APENAS no 3, 4, 5 e 6. Você puxa um 10 e fecha 19 contra um dealer fraco!';
+      return 'Hard 9: Dobra apenas contra 3, 4, 5 e 6 do dealer.';
     }
-    return '9 vs 2 ou 7+: O dealer 2 não é fraco o bastante e 7+ é forte demais. Apenas peça carta.';
+    return 'Hard 9: Contra 2 ou 7+, apenas peça carta.';
   }
 
   if (total >= 17) {
-    return `${total} duro: Você estoura em mais de 70% das compras. Parar é a única jogada viável.`;
+    return `Hard ${total}: Risco de estouro acima de 70%. Pare sempre.`;
   }
 
-  return `Total ${total} rígido: Você é imune a estourar. Peça carta sem medo.`;
+  return `Hard ${total}: Imune a estourar na próxima carta. Peça sempre.`;
 }
 
 /**
- * Cria o Universo Completo de todas as 240 situações de jogo
+ * Cria o Universo Completo de todas as 240 situações (160 Hard + 80 Soft)
  */
 export function buildExhaustiveUniverse(rules: TableRules): ScenarioBlueprint[] {
   const list: ScenarioBlueprint[] = [];
@@ -153,7 +153,7 @@ export function buildExhaustiveUniverse(rules: TableRules): ScenarioBlueprint[] 
 
       if (tot === 18) {
         archetype = 'boundary_trap';
-        difficultyWeight = 3; // O erro mais comum do mundo
+        difficultyWeight = 3;
       } else if (tot === 17) {
         archetype = 'boundary_trap';
         difficultyWeight = 3;
@@ -190,31 +190,4 @@ export function fisherYatesShuffle<T>(array: T[]): T[] {
     [shuffled[i], shuffled[j]] = [shuffled[j], shuffled[i]];
   }
   return shuffled;
-}
-
-/**
- * Interleaving Pedagógico: evita repetições idênticas seguidas para forçar alternância contextual
- */
-export function interleavePedagogically(deck: ScenarioBlueprint[]): ScenarioBlueprint[] {
-  const result: ScenarioBlueprint[] = [];
-  const hardPool = deck.filter((s) => !s.isSoft);
-  const softPool = deck.filter((s) => s.isSoft);
-
-  let hardIdx = 0;
-  let softIdx = 0;
-
-  while (hardIdx < hardPool.length || softIdx < softPool.length) {
-    // 2 hard para 1 soft
-    if (hardIdx < hardPool.length) {
-      result.push(hardPool[hardIdx++]);
-    }
-    if (hardIdx < hardPool.length && Math.random() < 0.6) {
-      result.push(hardPool[hardIdx++]);
-    }
-    if (softIdx < softPool.length) {
-      result.push(softPool[softIdx++]);
-    }
-  }
-
-  return result;
 }

@@ -3,7 +3,7 @@
 import React from 'react';
 import { HandSituation, TableRules } from '@/lib/blackjack/types';
 import { CardComponent } from './CardComponent';
-import { Award, Brain } from 'lucide-react';
+import { Check, Brain } from 'lucide-react';
 
 interface TableFeltProps {
   situation: HandSituation | null;
@@ -25,7 +25,6 @@ export const TableFelt: React.FC<TableFeltProps> = ({
 
   const { playerCards, dealerCard, isSoft, playerTotal } = situation;
 
-  // Identificador didático para o tooltip no hover do ícone
   let didacticTag = '';
   if (playerTotal === 12 && !isSoft) {
     didacticTag = 'Armadilha Crítica: A Regra do 12';
@@ -48,15 +47,20 @@ export const TableFelt: React.FC<TableFeltProps> = ({
   }
 
   return (
-    <div className="relative w-full max-w-xl mx-auto rounded-3xl p-6 sm:p-8 bg-white border border-slate-200 shadow-sm select-none transition-all">
-      
-      {/* Flash Feedback visual */}
+    <div
+      className={`relative w-full max-w-xl mx-auto rounded-3xl p-6 sm:p-8 bg-white border shadow-sm select-none transition-all duration-150 ${
+        feedbackFlash === 'correct'
+          ? 'border-emerald-400 ring-2 ring-emerald-500/20'
+          : feedbackFlash === 'incorrect'
+          ? 'border-rose-300 ring-2 ring-rose-500/20'
+          : 'border-slate-200'
+      }`}
+    >
+      {/* Discreto Badge de Acerto no canto superior direito */}
       {feedbackFlash === 'correct' && (
-        <div className="absolute inset-0 bg-emerald-500/10 border-2 border-emerald-500 rounded-3xl z-20 pointer-events-none animate-fade-in flex items-center justify-center">
-          <div className="bg-emerald-600 text-white font-bold text-sm sm:text-base px-5 py-2 rounded-full shadow-lg flex items-center gap-2">
-            <Award className="w-5 h-5 text-emerald-200" />
-            <span>Correto!</span>
-          </div>
+        <div className="absolute top-4 right-4 z-20 bg-emerald-600 text-white font-bold text-xs px-3 py-1 rounded-full shadow-sm flex items-center gap-1 animate-fade-in">
+          <Check className="w-3.5 h-3.5" />
+          <span>Correto!</span>
         </div>
       )}
 

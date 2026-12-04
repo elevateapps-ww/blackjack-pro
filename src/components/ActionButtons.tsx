@@ -11,7 +11,6 @@ interface ActionButtonsProps {
 
 export const ActionButtons: React.FC<ActionButtonsProps> = ({
   onAction,
-  allowedActions,
   disabled = false,
 }) => {
   const handleClick = (action: Action) => {
@@ -43,8 +42,8 @@ export const ActionButtons: React.FC<ActionButtonsProps> = ({
           <span className="text-base sm:text-lg uppercase tracking-wide font-extrabold text-blue-700">
             Pedir
           </span>
-          <span className="text-xs font-mono text-blue-500/80 bg-blue-50 px-2.5 py-0.5 rounded-full border border-blue-200/60 mt-1">
-            [H]
+          <span className="text-[11px] font-mono text-blue-500/80 bg-blue-50 px-2.5 py-0.5 rounded-full border border-blue-200/60 mt-1">
+            H · 1
           </span>
         </button>
 
@@ -61,8 +60,8 @@ export const ActionButtons: React.FC<ActionButtonsProps> = ({
           <span className="text-base sm:text-lg uppercase tracking-wide font-extrabold text-emerald-700">
             Parar
           </span>
-          <span className="text-xs font-mono text-emerald-600/80 bg-emerald-50 px-2.5 py-0.5 rounded-full border border-emerald-200/60 mt-1">
-            [S]
+          <span className="text-[11px] font-mono text-emerald-600/80 bg-emerald-50 px-2.5 py-0.5 rounded-full border border-emerald-200/60 mt-1">
+            S · 2
           </span>
         </button>
 
@@ -79,8 +78,8 @@ export const ActionButtons: React.FC<ActionButtonsProps> = ({
           <span className="text-base sm:text-lg uppercase tracking-wide font-extrabold text-amber-700">
             Dobrar
           </span>
-          <span className="text-xs font-mono text-amber-600/80 bg-amber-50 px-2.5 py-0.5 rounded-full border border-amber-200/60 mt-1">
-            [D]
+          <span className="text-[11px] font-mono text-amber-600/80 bg-amber-50 px-2.5 py-0.5 rounded-full border border-amber-200/60 mt-1">
+            D · 3
           </span>
         </button>
 

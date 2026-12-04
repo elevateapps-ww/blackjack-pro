@@ -35,12 +35,14 @@ export interface AppSettings {
   soundEnabled: boolean;
   autoAdvanceOnCorrect: boolean;
   selectedMode: TrainingMode;
+  goalType: 'correct' | 'total';
 }
 
 export const DEFAULT_SETTINGS: AppSettings = {
   soundEnabled: true,
   autoAdvanceOnCorrect: true,
   selectedMode: 'all',
+  goalType: 'correct',
 };
 
 export function loadUserStats(): UserStats {

@@ -26,7 +26,7 @@ import { ExplanationModal } from '@/components/ExplanationModal';
 import { StrategyChartModal } from '@/components/StrategyChartModal';
 import { SettingsModal } from '@/components/SettingsModal';
 import { StatsModal } from '@/components/StatsModal';
-import { RotateCcw } from 'lucide-react';
+import { RotateCcw, ArrowRight } from 'lucide-react';
 
 export default function BlackjackTrainerPage() {
   const [mounted, setMounted] = useState(false);
@@ -37,6 +37,7 @@ export default function BlackjackTrainerPage() {
   const [currentSituation, setCurrentSituation] = useState<HandSituation | null>(null);
   const [feedbackFlash, setFeedbackFlash] = useState<'correct' | 'incorrect' | null>(null);
   const [isExplanationOpen, setIsExplanationOpen] = useState(false);
+  const [waitingManualAdvance, setWaitingManualAdvance] = useState(false);
   const [lastUserAction, setLastUserAction] = useState<Action | null>(null);
 
   // Modais
@@ -66,9 +67,8 @@ export default function BlackjackTrainerPage() {
     setSettings(loadedSettings);
     sounds.enabled = loadedSettings.soundEnabled;
 
-    let activeReviewQueue = loadedStats.reviewQueue;
+    const activeReviewQueue = loadedStats.reviewQueue;
 
-    // Se o modo salvo for 'review' mas a fila estiver vazia, volta para 'all'
     let activeMode = loadedSettings.selectedMode;
     if (activeMode === 'review' && activeReviewQueue.length === 0) {
       activeMode = 'all';
@@ -121,7 +121,6 @@ export default function BlackjackTrainerPage() {
       let activeMode = customMode || settings.selectedMode;
       const activeQueue = customQueue !== undefined ? customQueue : stats.reviewQueue;
 
-      // Se estava no modo 'review' e zerou todos os erros, volta automaticamente para 'all'
       if (activeMode === 'review' && activeQueue.length === 0) {
         activeMode = 'all';
         const updatedSettings = { ...settings, selectedMode: 'all' as TrainingMode };
@@ -132,6 +131,7 @@ export default function BlackjackTrainerPage() {
       const nextSit = generateHandSituation(activeMode, activeRules, activeQueue);
       setCurrentSituation(nextSit);
       setIsExplanationOpen(false);
+      setWaitingManualAdvance(false);
       setLastUserAction(null);
       setFeedbackFlash(null);
       isProcessingAction.current = false;
@@ -220,12 +220,9 @@ export default function BlackjackTrainerPage() {
         if (settings.autoAdvanceOnCorrect) {
           setTimeout(() => {
             nextHand(updatedReviewQueue);
-          }, 220);
+          }, 180);
         } else {
-          // Modo manual: mostra feedback e libera avanço via Enter/Espaço ou próximo clique
-          setTimeout(() => {
-            nextHand(updatedReviewQueue);
-          }, 550);
+          setWaitingManualAdvance(true);
         }
       } else {
         // --- ERROU ---
@@ -291,13 +288,26 @@ export default function BlackjackTrainerPage() {
       }
 
       if (e.key === 'Escape') {
+        if (isChartOpen) {
+          setIsChartOpen(false);
+          return;
+        }
         if (isExplanationOpen) {
           nextHand();
           return;
         }
-        setIsChartOpen(false);
         setIsSettingsOpen(false);
         setIsStatsOpen(false);
+        return;
+      }
+
+      if (isChartOpen || isSettingsOpen || isStatsOpen) {
+        return;
+      }
+
+      if (waitingManualAdvance && (e.key === 'Enter' || e.key === ' ' || e.code === 'Space')) {
+        e.preventDefault();
+        nextHand();
         return;
       }
 
@@ -311,19 +321,15 @@ export default function BlackjackTrainerPage() {
         return;
       }
 
-      if (isChartOpen || isSettingsOpen || isStatsOpen) {
-        return;
-      }
-
       const key = e.key.toUpperCase();
 
-      if (key === 'H' || key === 'P' || key === '1') {
+      if (key === 'H' || key === 'P' || key === '1' || e.key === 'ArrowLeft') {
         e.preventDefault();
         handleUserAction('H');
-      } else if (key === 'S' || key === '2') {
+      } else if (key === 'S' || key === '2' || e.key === 'ArrowDown') {
         e.preventDefault();
         handleUserAction('S');
-      } else if (key === 'D' || key === '3') {
+      } else if (key === 'D' || key === '3' || e.key === 'ArrowRight') {
         e.preventDefault();
         handleUserAction('D');
       }
@@ -331,16 +337,22 @@ export default function BlackjackTrainerPage() {
 
     window.addEventListener('keydown', handleKeyDown);
     return () => window.removeEventListener('keydown', handleKeyDown);
-  }, [handleUserAction, isExplanationOpen, isChartOpen, isSettingsOpen, isStatsOpen, nextHand]);
+  }, [handleUserAction, isExplanationOpen, isChartOpen, isSettingsOpen, isStatsOpen, waitingManualAdvance, nextHand]);
 
   // Troca imediata de modo (Só Hard / Só Soft / Hard + Soft / Erros)
   const handleSelectMode = (mode: TrainingMode) => {
     if (mode === settings.selectedMode) return;
+    if (mode === 'review' && stats.reviewQueue.length === 0) return;
     resetDidacticDeck();
     const newSettings = { ...settings, selectedMode: mode };
     setSettings(newSettings);
     saveAppSettings(newSettings);
     nextHand(undefined, mode);
+  };
+
+  const handleToggleDealerRule = () => {
+    const newDealerRule = rules.dealerRule === 'S17' ? 'H17' : 'S17';
+    handleUpdateRules({ ...rules, dealerRule: newDealerRule });
   };
 
   const handleUpdateRules = (newRules: TableRules) => {
@@ -367,6 +379,10 @@ export default function BlackjackTrainerPage() {
     setStats(updated);
     statsRef.current = updated;
     saveUserStats(updated);
+  };
+
+  const handleUpdateGoalType = (goalType: 'correct' | 'total') => {
+    handleUpdateSettings({ ...settings, goalType });
   };
 
   const handleRestoreBackup = (restoredStats: UserStats, restoredRules?: TableRules, restoredSettings?: AppSettings) => {
@@ -413,7 +429,7 @@ export default function BlackjackTrainerPage() {
   return (
     <div className="min-h-screen flex flex-col bg-slate-50 text-slate-900">
       
-      {/* HEADER HUD LIMPO */}
+      {/* HEADER HUD LIMPO COM META CLICÁVEL E REGRA S17/H17 EM 1 CLIQUE */}
       <HeaderHUD
         stats={stats}
         settings={settings}
@@ -422,16 +438,19 @@ export default function BlackjackTrainerPage() {
         onOpenChart={() => setIsChartOpen(true)}
         onOpenSettings={() => setIsSettingsOpen(true)}
         onToggleSound={() => handleUpdateSettings({ ...settings, soundEnabled: !settings.soundEnabled })}
+        onToggleDealerRule={handleToggleDealerRule}
+        onUpdateTargetGoal={handleUpdateTargetGoal}
+        onUpdateGoalType={handleUpdateGoalType}
       />
 
       {/* ÁREA CENTRAL */}
-      <main className="flex-1 flex flex-col items-center justify-between p-4 sm:p-6 max-w-2xl mx-auto w-full gap-5">
+      <main className="flex-1 flex flex-col items-center justify-between p-4 sm:p-6 max-w-2xl mx-auto w-full gap-4 sm:gap-5">
         
         {/* SELETOR DIRETO EM 1 CLIQUE: SÓ HARD | SÓ SOFT | HARD + SOFT | ERROS */}
-        <div className="w-full max-w-xl flex flex-wrap items-center justify-center gap-1.5 bg-white p-1.5 rounded-2xl border border-slate-200 shadow-sm">
+        <div className="w-full max-w-xl grid grid-cols-4 gap-1.5 bg-white p-1.5 rounded-2xl border border-slate-200 shadow-sm">
           <button
             onClick={() => handleSelectMode('hard')}
-            className={`flex-1 min-w-[90px] py-2 px-3 rounded-xl text-xs font-bold transition-all ${
+            className={`py-2 px-2 rounded-xl text-xs font-bold transition-all ${
               settings.selectedMode === 'hard'
                 ? 'bg-slate-900 text-white shadow-sm'
                 : 'text-slate-600 hover:bg-slate-100'
@@ -442,7 +461,7 @@ export default function BlackjackTrainerPage() {
 
           <button
             onClick={() => handleSelectMode('soft')}
-            className={`flex-1 min-w-[90px] py-2 px-3 rounded-xl text-xs font-bold transition-all ${
+            className={`py-2 px-2 rounded-xl text-xs font-bold transition-all ${
               settings.selectedMode === 'soft'
                 ? 'bg-indigo-600 text-white shadow-sm'
                 : 'text-slate-600 hover:bg-slate-100'
@@ -453,7 +472,7 @@ export default function BlackjackTrainerPage() {
 
           <button
             onClick={() => handleSelectMode('all')}
-            className={`flex-1 min-w-[100px] py-2 px-3 rounded-xl text-xs font-bold transition-all ${
+            className={`py-2 px-2 rounded-xl text-xs font-bold transition-all ${
               settings.selectedMode === 'all'
                 ? 'bg-slate-900 text-white shadow-sm'
                 : 'text-slate-600 hover:bg-slate-100'
@@ -462,20 +481,21 @@ export default function BlackjackTrainerPage() {
             Hard + Soft
           </button>
 
-          {pendingMistakesCount > 0 && (
-            <button
-              onClick={() => handleSelectMode('review')}
-              className={`py-2 px-3 rounded-xl text-xs font-bold transition-all flex items-center gap-1.5 ${
-                settings.selectedMode === 'review'
-                  ? 'bg-rose-600 text-white shadow-sm'
-                  : 'bg-rose-50 text-rose-700 hover:bg-rose-100 border border-rose-200'
-              }`}
-              title="Treinar somente mãos que você errou"
-            >
-              <RotateCcw className="w-3 h-3" />
-              <span>Erros ({pendingMistakesCount})</span>
-            </button>
-          )}
+          <button
+            onClick={() => handleSelectMode('review')}
+            disabled={pendingMistakesCount === 0}
+            className={`py-2 px-2 rounded-xl text-xs font-bold transition-all flex items-center justify-center gap-1 ${
+              settings.selectedMode === 'review'
+                ? 'bg-rose-600 text-white shadow-sm'
+                : pendingMistakesCount > 0
+                ? 'bg-rose-50 text-rose-700 hover:bg-rose-100 border border-rose-200'
+                : 'text-slate-300 cursor-not-allowed'
+            }`}
+            title={pendingMistakesCount > 0 ? 'Treinar somente mãos que você errou' : 'Nenhum erro pendente'}
+          >
+            <RotateCcw className="w-3 h-3 shrink-0" />
+            <span>Erros ({pendingMistakesCount})</span>
+          </button>
         </div>
 
         {/* MESA DE CARTAS LIMPA */}
@@ -485,19 +505,35 @@ export default function BlackjackTrainerPage() {
           feedbackFlash={feedbackFlash}
         />
 
-        {/* BOTÕES DE AÇÃO: PEDIR, PARAR, DOBRAR */}
+        {/* BOTÕES DE AÇÃO OU AVANÇO MANUAL */}
         <div className="w-full space-y-3">
-          <ActionButtons
-            onAction={handleUserAction}
-            allowedActions={['H', 'S', 'D']}
-            disabled={isExplanationOpen}
-          />
+          {waitingManualAdvance ? (
+            <div className="w-full max-w-xl mx-auto px-2">
+              <button
+                onClick={() => nextHand()}
+                autoFocus
+                className="w-full py-4 px-5 rounded-2xl font-bold text-white bg-emerald-600 hover:bg-emerald-500 active:scale-[0.98] transition-all flex items-center justify-center gap-2 text-sm shadow-sm"
+              >
+                <span>Correto! Próxima Mão</span>
+                <ArrowRight className="w-4 h-4" />
+                <span className="ml-1.5 text-xs font-mono font-normal opacity-90 bg-emerald-700 px-2 py-0.5 rounded">
+                  ENTER ou ESPAÇO
+                </span>
+              </button>
+            </div>
+          ) : (
+            <ActionButtons
+              onAction={handleUserAction}
+              allowedActions={['H', 'S', 'D']}
+              disabled={isExplanationOpen}
+            />
+          )}
 
           {/* Dica de Teclado Minimalista */}
-          <div className="flex flex-wrap items-center justify-center gap-4 text-slate-400 text-xs font-mono">
-            <span><kbd className="bg-white border border-slate-200 px-1.5 py-0.5 rounded text-slate-700 font-bold">H</kbd> Pedir</span>
-            <span><kbd className="bg-white border border-slate-200 px-1.5 py-0.5 rounded text-slate-700 font-bold">S</kbd> Parar</span>
-            <span><kbd className="bg-white border border-slate-200 px-1.5 py-0.5 rounded text-slate-700 font-bold">D</kbd> Dobrar</span>
+          <div className="flex flex-wrap items-center justify-center gap-3 sm:gap-4 text-slate-400 text-xs font-mono">
+            <span><kbd className="bg-white border border-slate-200 px-1.5 py-0.5 rounded text-slate-700 font-bold">H / 1</kbd> Pedir</span>
+            <span><kbd className="bg-white border border-slate-200 px-1.5 py-0.5 rounded text-slate-700 font-bold">S / 2</kbd> Parar</span>
+            <span><kbd className="bg-white border border-slate-200 px-1.5 py-0.5 rounded text-slate-700 font-bold">D / 3</kbd> Dobrar</span>
             <span><kbd className="bg-white border border-slate-200 px-1.5 py-0.5 rounded text-slate-700 font-bold">C</kbd> Tabela</span>
           </div>
         </div>
@@ -506,7 +542,7 @@ export default function BlackjackTrainerPage() {
 
       {/* FOOTER */}
       <footer className="w-full py-3.5 px-4 text-center text-xs text-slate-400 border-t border-slate-100">
-        Blackjack Pro • Memória persistente ativa • Progresso salvo automaticamente
+        Blackjack Pro • Progresso salvo automaticamente
       </footer>
 
       {/* MODAL DE EXPLICAÇÃO AO ERRAR (ENTER ou ESPAÇO avança) */}
@@ -516,6 +552,7 @@ export default function BlackjackTrainerPage() {
           situation={currentSituation}
           userAction={lastUserAction}
           onNext={() => nextHand()}
+          onOpenChart={() => setIsChartOpen(true)}
         />
       )}
 
@@ -550,7 +587,6 @@ export default function BlackjackTrainerPage() {
         onUpdateTargetGoal={handleUpdateTargetGoal}
         onRestoreBackup={handleRestoreBackup}
         onResetStats={handleResetStats}
-        reviewCount={stats.reviewQueue.length}
       />
 
     </div>

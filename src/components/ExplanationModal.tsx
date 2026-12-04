@@ -1,15 +1,16 @@
 'use client';
 
-import React, { useEffect } from 'react';
+import React, { useEffect, useRef } from 'react';
 import { Action, HandSituation } from '@/lib/blackjack/types';
 import { ACTION_NAMES } from '@/lib/blackjack/strategyMatrix';
-import { AlertCircle, ArrowRight, RotateCcw, Brain, CheckCircle2 } from 'lucide-react';
+import { AlertCircle, ArrowRight, RotateCcw, Brain, CheckCircle2, Table as TableIcon } from 'lucide-react';
 
 interface ExplanationModalProps {
   isOpen: boolean;
   situation: HandSituation;
   userAction: Action;
   onNext: () => void;
+  onOpenChart: () => void;
 }
 
 export const ExplanationModal: React.FC<ExplanationModalProps> = ({
@@ -17,14 +18,19 @@ export const ExplanationModal: React.FC<ExplanationModalProps> = ({
   situation,
   userAction,
   onNext,
+  onOpenChart,
 }) => {
-  // ENTER ou BARRA DE ESPAÇO avança instantaneamente para a próxima mão
+  const openedAtRef = useRef<number>(0);
+
   useEffect(() => {
     if (!isOpen) return;
+    openedAtRef.current = Date.now();
 
     const handleKeyDown = (e: KeyboardEvent) => {
       if (e.key === 'Enter' || e.key === ' ' || e.code === 'Space') {
         e.preventDefault();
+        // Pequena trava de 140ms para não fechar acidentalmente no mesmo toque do erro
+        if (Date.now() - openedAtRef.current < 140) return;
         onNext();
       }
     };
@@ -45,18 +51,29 @@ export const ExplanationModal: React.FC<ExplanationModalProps> = ({
     <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/40 backdrop-blur-sm animate-fade-in">
       <div className="relative w-full max-w-lg bg-white border border-slate-200 rounded-3xl shadow-2xl p-6 sm:p-7 text-slate-900">
         {/* Header do Modal */}
-        <div className="flex items-center gap-3 mb-4">
-          <div className={`p-2.5 rounded-2xl ${isCorrect ? 'bg-emerald-50 text-emerald-600 border border-emerald-200' : 'bg-rose-50 text-rose-600 border border-rose-200'}`}>
-            {isCorrect ? <CheckCircle2 className="w-5 h-5" /> : <AlertCircle className="w-5 h-5" />}
+        <div className="flex items-center justify-between gap-3 mb-4">
+          <div className="flex items-center gap-3">
+            <div className={`p-2.5 rounded-2xl ${isCorrect ? 'bg-emerald-50 text-emerald-600 border border-emerald-200' : 'bg-rose-50 text-rose-600 border border-rose-200'}`}>
+              {isCorrect ? <CheckCircle2 className="w-5 h-5" /> : <AlertCircle className="w-5 h-5" />}
+            </div>
+            <div>
+              <span className={`text-[11px] uppercase font-bold tracking-wider ${isCorrect ? 'text-emerald-600' : 'text-rose-600'}`}>
+                {isCorrect ? 'Decisão Correta' : 'Decisão Incorreta'}
+              </span>
+              <h3 className="text-base sm:text-lg font-bold text-slate-900">
+                {exp.title}
+              </h3>
+            </div>
           </div>
-          <div>
-            <span className={`text-[11px] uppercase font-bold tracking-wider ${isCorrect ? 'text-emerald-600' : 'text-rose-600'}`}>
-              {isCorrect ? 'Decisão Correta' : 'Decisão Incorreta'}
-            </span>
-            <h3 className="text-base sm:text-lg font-bold text-slate-900">
-              {exp.title}
-            </h3>
-          </div>
+
+          <button
+            onClick={onOpenChart}
+            title="Ver esta mão na Tabela"
+            className="shrink-0 flex items-center gap-1 px-2.5 py-1.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-semibold transition-colors"
+          >
+            <TableIcon className="w-3.5 h-3.5" />
+            <span>Tabela</span>
+          </button>
         </div>
 
         {/* Resumo exato das cartas na mesa */}
@@ -126,10 +143,10 @@ export const ExplanationModal: React.FC<ExplanationModalProps> = ({
           autoFocus
           className="w-full py-3.5 px-5 rounded-2xl font-bold text-white bg-slate-900 hover:bg-slate-800 active:scale-[0.98] transition-all flex items-center justify-center gap-2 text-sm shadow-sm"
         >
-          <span>Avançar para a Próxima Mão</span>
+          <span>Próxima Mão</span>
           <ArrowRight className="w-4 h-4" />
           <span className="ml-1.5 text-xs font-mono font-normal opacity-75 bg-slate-800 px-2 py-0.5 rounded border border-slate-700">
-            [ENTER] ou [ESPAÇO]
+            ENTER ou ESPAÇO
           </span>
         </button>
       </div>
